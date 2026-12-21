@@ -20,10 +20,10 @@
 
         <picocli.version>4.7.7</picocli.version>
         <thymeleaf.version>3.1.7.RELEASE</thymeleaf.version>
-        <openhtmltopdf.version>1.2.8</openhtmltopdf.version>
+        <openhtmltopdf.version>1.2.9</openhtmltopdf.version>
         <jackson.version>2.23.1</jackson.version>
         <slf4j.version>2.0.20</slf4j.version>
-        <logback.version>1.6.9</logback.version>
+        <logback.version>1.6.10</logback.version>
         <junit.version>5.14.5</junit.version>
         <mockwebserver.version>4.12.0</mockwebserver.version>
 
