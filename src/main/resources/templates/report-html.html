@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none';"/>
+    <title th:text="${toolName + ' Security Policy Audit Report'}">WirePrism Security Policy Audit Report</title>
+    <style>
+        :root {
+            --bg: #0b1020;
+            --surface: #121a30;
+            --surface-alt: #18223d;
+            --border: #263459;
+            --text: #e6ecf8;
+            --muted: #9aa9c9;
+            --accent: #60a5fa;
+            --ok: #34d399;
+            --warn: #fbbf24;
+            --critical: #ef4444;
+            --high: #f97316;
+            --medium: #eab308;
+            --low: #38bdf8;
+            --info: #94a3b8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 24px;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .brand-heading { display: flex; align-items: center; gap: 10px; margin: 0 0 6px 0; }
+        .brand-heading svg { flex-shrink: 0; }
+        header h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.02em; }
+        .subtitle { color: var(--muted); font-size: 0.92rem; margin: 0 0 12px 0; }
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            font-size: 0.85rem;
+            color: var(--muted);
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+        }
+        .meta-item strong { color: var(--text); }
+        .banner {
+            background: #16233b;
+            border-left: 4px solid var(--accent);
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 0.86rem;
+            color: #d7e5ff;
+            margin-bottom: 16px;
+        }
+        .hosting-banner {
+            background: #0f2538;
+            border: 1px solid #1e4b6e;
+            border-left: 4px solid var(--low);
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 0.84rem;
+            color: #dbeafe;
+            margin-bottom: 20px;
+        }
+        .hosting-banner p { margin: 4px 0 0 0; }
+        .hosting-note-inline { font-size: 0.8rem; color: var(--accent); margin: 4px 0 6px 0; }
+        .spa-banner {
+            background: #2b2110;
+            border-left: 4px solid var(--warn);
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-size: 0.84rem;
+            color: #fde68a;
+            margin-top: 12px;
+        }
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+        .card .label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        .card .value { font-size: 1.65rem; font-weight: 700; margin-top: 4px; }
+        .crawl-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            font-size: 0.82rem;
+        }
+        @media (min-width: 900px) {
+            .crawl-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+            .crawl-stat.crawl-span-2 { grid-column: span 2; }
+        }
+        .baseline-banner {
+            background: #142238;
+            border: 1px solid #2b4a78;
+            border-left: 4px solid var(--ok);
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 0.84rem;
+            color: #e2e8f0;
+            margin-bottom: 16px;
+        }
+        .baseline-NEW { background: #dc2626; color: #ffffff; }
+        .baseline-EXISTING { background: #334155; color: #e2e8f0; }
+        .crawl-stat {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+        .crawl-stat .lbl { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
+        .crawl-stat .num { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+        .sev-bar-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+        }
+        .bar-row {
+            display: grid;
+            grid-template-columns: 90px 1fr 48px;
+            align-items: center;
+            gap: 12px;
+            margin: 6px 0;
+            font-size: 0.85rem;
+        }
+        progress { width: 100%; height: 10px; appearance: none; border-radius: 6px; overflow: hidden; border: none; background: var(--surface-alt); }
+        progress::-webkit-progress-bar { background: var(--surface-alt); border-radius: 6px; }
+        progress.p-critical::-webkit-progress-value { background: var(--critical); }
+        progress.p-high::-webkit-progress-value { background: var(--high); }
+        progress.p-medium::-webkit-progress-value { background: var(--medium); }
+        progress.p-low::-webkit-progress-value { background: var(--low); }
+        progress.p-info::-webkit-progress-value { background: var(--info); }
+        progress.p-critical::-moz-progress-bar { background: var(--critical); }
+        progress.p-high::-moz-progress-bar { background: var(--high); }
+        progress.p-medium::-moz-progress-bar { background: var(--medium); }
+        progress.p-low::-moz-progress-bar { background: var(--low); }
+        progress.p-info::-moz-progress-bar { background: var(--info); }
+        section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+        }
+        h2 { margin: 0 0 14px 0; font-size: 1.15rem; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+        th, td {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+            word-break: break-word;
+        }
+        th { color: var(--muted); font-weight: 600; background: var(--surface-alt); }
+        code, .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            background: var(--surface-alt);
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            color: #09101d;
+        }
+        .badge-CRITICAL { background: var(--critical); color: #ffffff; }
+        .badge-HIGH { background: var(--high); }
+        .badge-MEDIUM { background: var(--medium); }
+        .badge-LOW { background: var(--low); }
+        .badge-INFO { background: var(--info); }
+        .count-pill {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: #1e293b;
+            color: #cbd5e1;
+            border: 1px solid var(--border);
+        }
+        .finding-card {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+        }
+        .finding-head {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .finding-title { font-weight: 700; font-size: 0.96rem; }
+        .finding-meta { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; }
+        .evidence-box {
+            background: #0a1122;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin: 6px 0;
+        }
+        details {
+            margin: 8px 0;
+            background: #0e162b;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+        }
+        summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--accent); }
+        .url-list { margin: 8px 0 2px 18px; padding: 0; font-size: 0.78rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+        .url-list li { margin: 2px 0; word-break: break-all; }
+        .passed-text { color: var(--ok); font-size: 0.78rem; }
+        .table-note { font-size: 0.78rem; color: var(--muted); margin: 0 0 10px 0; }
+        .muted { color: var(--muted); }
+        .empty { color: var(--muted); font-style: italic; }
+        .ref-line { margin-top: 6px; }
+        footer { text-align: center; color: var(--muted); font-size: 0.78rem; margin-top: 24px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="brand-heading">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true" focusable="false">
+                <defs>
+                    <linearGradient id="wp-rpt-shield-bg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#13223d"/>
+                        <stop offset="100%" stop-color="#0b1020"/>
+                    </linearGradient>
+                    <linearGradient id="wp-rpt-prism-edge" x1="0" y1="1" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#38bdf8"/>
+                        <stop offset="50%" stop-color="#60a5fa"/>
+                        <stop offset="100%" stop-color="#0ea5e9"/>
+                    </linearGradient>
+                    <clipPath id="wp-rpt-inner-clip">
+                        <path d="M32 9.5 L49.5 17.2 V29.6 C49.5 40.9 41.6 49.1 32 53.7 C22.4 49.1 14.5 40.9 14.5 29.6 V17.2 Z"/>
+                    </clipPath>
+                </defs>
+                <path d="M32 4 L55 14 V30 C55 44.5 44.8 54.6 32 60 C19.2 54.6 9 44.5 9 30 V14 Z" fill="url(#wp-rpt-shield-bg)" stroke="#091120" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M32 9.5 L49.5 17.2 V29.6 C49.5 40.9 41.6 49.1 32 53.7 C22.4 49.1 14.5 40.9 14.5 29.6 V17.2 Z" fill="none" stroke="#263b61" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M32 4 L55 14 V30 C55 44.5 44.8 54.6 32 60 Z" fill="#050914" fill-opacity="0.28"/>
+                <g clip-path="url(#wp-rpt-inner-clip)">
+                    <rect x="11" y="32.6" width="13.2" height="2.8" fill="#e6ecf8"/>
+                    <polygon points="23.5,33.6 37.9,26.8 39.2,29.3 23.5,34.4" fill="#38bdf8" fill-opacity="0.58"/>
+                    <polygon points="23.5,33.8 40.9,32.7 40.9,35.3 23.5,34.2" fill="#34d399" fill-opacity="0.58"/>
+                    <polygon points="23.5,34.0 43.4,37.8 42.1,40.4 23.5,34.6" fill="#fbbf24" fill-opacity="0.58"/>
+                    <polygon points="37.4,27.0 54,19.4 54,24.8 38.6,29.4" fill="#38bdf8"/>
+                    <polygon points="40.6,32.6 54,31.2 54,36.8 40.6,35.4" fill="#34d399"/>
+                    <polygon points="43.0,37.6 54,42.5 54,47.8 41.8,40.2" fill="#fbbf24"/>
+                </g>
+                <polygon points="32,17.5 18.5,42.5 45.5,42.5" fill="#0b152a" fill-opacity="0.32" stroke="url(#wp-rpt-prism-edge)" stroke-width="2.6" stroke-linejoin="round"/>
+            </svg>
+            <h1><span th:text="${toolName}">WirePrism</span> <span class="muted" th:text="${'v' + toolVersion}">v1.2.1</span></h1>
+        </div>
+        <p class="subtitle" th:text="${scanMode}">PASSIVE_ONLY</p>
+        <div class="meta-grid">
+            <div class="meta-item"><strong>Generated:</strong> <span th:text="${generatedAt}">-</span></div>
+            <div class="meta-item"><strong>Duration:</strong> <span th:text="${durationMs + ' ms'}">0 ms</span></div>
+            <div class="meta-item"><strong>Max Severity:</strong> <span th:text="${maxSeverity}">NONE</span></div>
+            <div class="meta-item"><strong>Modules:</strong> <span th:text="${enabledModules}">-</span></div>
+        </div>
+    </header>
+
+    <div class="banner">
+        <strong>Methodology &amp; Scoring Notice:</strong>
+        <span th:text="${disclaimer}">Passive auditing disclaimer.</span>
+    </div>
+
+    <div class="hosting-banner" th:if="${!#lists.isEmpty(hostingContexts)}">
+        <strong>Detected Hosting Context</strong>
+        <p th:each="hc : ${hostingContexts}">
+            <strong th:text="${hc.platform + ' (' + hc.affectedTargets + '/' + hc.totalTargets + ' targets): '}">Platform: </strong>
+            <span th:text="${hc.guidance}">Hosting guidance</span>
+        </p>
+    </div>
+
+    <div class="baseline-banner" th:if="${baselineEnabled}">
+        <strong>Baseline Comparison</strong>
+        <span th:text="${' (' + baselineView.baselinePath + '): new=' + baselineView.newCount + ', existing=' + baselineView.existingCount + ', resolved=' + baselineView.resolvedCount}">Baseline summary</span>
+        <span th:if="${baselineView.targetSetChanged}"> — Note: scanned target set differs from baseline.</span>
+    </div>
+
+    <div class="cards">
+        <div class="card"><div class="label">Targets Requested</div><div class="value" th:text="${targetsRequested}">0</div></div>
+        <div class="card"><div class="label">Succeeded</div><div class="value" th:text="${targetsSucceeded}">0</div></div>
+        <div class="card"><div class="label">Failed</div><div class="value" th:text="${targetsFailed}">0</div></div>
+        <div class="card"><div class="label">Total Findings</div><div class="value" th:text="${totalFindings}">0</div></div>
+        <div class="card"><div class="label">Grouped Rules</div><div class="value" th:text="${groupedFindingCount}">0</div></div>
+        <div class="card"><div class="label">Module Warnings</div><div class="value" th:text="${moduleWarningCount}">0</div></div>
+    </div>
+
+    <section th:if="${crawlEnabled}">
+        <h2>Passive Site Crawl Statistics</h2>
+        <div class="crawl-grid">
+            <div class="crawl-stat"><div class="lbl">Seeds</div><div class="num" th:text="${crawlStats.seedCount}">0</div></div>
+            <div class="crawl-stat"><div class="lbl">Discovered</div><div class="num" th:text="${crawlStats.pagesDiscovered}">0</div></div>
+            <div class="crawl-stat"><div class="lbl">Scanned</div><div class="num" th:text="${crawlStats.pagesScanned}">0</div></div>
+            <div class="crawl-stat"><div class="lbl">Failed</div><div class="num" th:text="${crawlStats.pagesFailed}">0</div></div>
+            <div class="crawl-stat"><div class="lbl">Sitemap URLs</div><div class="num" th:text="${crawlStats.sitemapUrlsFound}">0</div></div>
+            <div class="crawl-stat"><div class="lbl">Max Depth</div><div class="num" th:text="${crawlStats.maxDepthReached}">0</div></div>
+            <div class="crawl-stat"><div class="lbl">Skip Robots</div><div class="num" th:text="${crawlStats.skippedByRobots}">0</div></div>
+            <div class="crawl-stat"><div class="lbl">Skip Safety</div><div class="num" th:text="${crawlStats.skippedBySafetyFilter}">0</div></div>
+            <div class="crawl-stat"><div class="lbl">Skip Assets</div><div class="num" th:text="${crawlStats.skippedByAssetFilter}">0</div></div>
+            <div class="crawl-stat"><div class="lbl">Skip Query Cap</div><div class="num" th:text="${crawlStats.skippedByQueryCap}">0</div></div>
+            <div class="crawl-stat"><div class="lbl">Skip Scope</div><div class="num" th:text="${crawlStats.skippedByScope}">0</div></div>
+            <div class="crawl-stat"><div class="lbl">Skip Cap</div><div class="num" th:text="${crawlStats.skippedByCap}">0</div></div>
+            <div class="crawl-stat crawl-span-2"><div class="lbl">Timed Out</div><div class="num" th:text="${crawlStats.timedOut}">No</div></div>
+        </div>
+        <details th:if="${!#lists.isEmpty(crawlStats.skippedScopeSample)}">
+            <summary th:text="${crawlStats.skippedScopeLabel}">Skipped out-of-scope sample</summary>
+            <ul class="url-list">
+                <li th:each="u : ${crawlStats.skippedScopeSample}" th:text="${u}">-</li>
+            </ul>
+        </details>
+        <div class="spa-banner" th:if="${crawlStats.authGateDetected}">
+            <strong th:text="${crawlStats.authGateNotice}">Login gate notice</strong>
+        </div>
+        <div class="spa-banner" th:if="${crawlStats.jsShellDetected}">
+            <strong th:text="${crawlStats.jsShellNotice}">JS shell notice</strong>
+        </div>
+        <div class="spa-banner" th:each="c : ${crawlStats.clusters}">
+            <strong th:text="${c.notice}">SPA fallback notice</strong>
+            <span> (SHA-256 prefix: <code th:text="${c.hashPrefix}">0000</code>)</span>
+            <details>
+                <summary th:text="${'View clustered URLs (' + c.count + ')'}">View URLs</summary>
+                <ul class="url-list">
+                    <li th:each="u : ${c.urls}" th:text="${u}">-</li>
+                </ul>
+            </details>
+        </div>
+    </section>
+
+    <div class="sev-bar-panel">
+        <h2>Findings by Severity</h2>
+        <div class="bar-row"><span>CRITICAL</span><progress class="p-critical" max="100" th:value="${pctCritical}"></progress><span th:text="${countCritical}">0</span></div>
+        <div class="bar-row"><span>HIGH</span><progress class="p-high" max="100" th:value="${pctHigh}"></progress><span th:text="${countHigh}">0</span></div>
+        <div class="bar-row"><span>MEDIUM</span><progress class="p-medium" max="100" th:value="${pctMedium}"></progress><span th:text="${countMedium}">0</span></div>
+        <div class="bar-row"><span>LOW</span><progress class="p-low" max="100" th:value="${pctLow}"></progress><span th:text="${countLow}">0</span></div>
+        <div class="bar-row"><span>INFO</span><progress class="p-info" max="100" th:value="${pctInfo}"></progress><span th:text="${countInfo}">0</span></div>
+    </div>
+
+    <section>
+        <h2>Grouped Findings (<span th:text="${groupedFindingCount}">0</span> groups / <span th:text="${totalFindings}">0</span> total)</h2>
+        <p class="muted" th:text="${'CVSS v3.1 labels: ' + cvssDisclaimer}">CVSS notice</p>
+        <p class="empty" th:if="${#lists.isEmpty(groupedFindings)}">No passive findings were reported for the reachable targets.</p>
+        <div class="finding-card" th:each="g : ${groupedFindings}">
+            <div class="finding-head">
+                <span th:class="${'badge badge-' + g.severity}" th:text="${g.severity}">INFO</span>
+                <span th:if="${g.baselineStatus != null}" th:class="${'badge baseline-' + g.baselineStatus}" th:text="${g.baselineStatus}">NEW</span>
+                <code th:text="${g.ruleId}">RULE</code>
+                <span class="finding-title" th:text="${g.title}">Finding title</span>
+                <span class="count-pill" th:text="${'Affected URLs (' + g.affectedCount + ')'}">Affected URLs (1)</span>
+            </div>
+            <div class="finding-meta">
+                <strong>Module:</strong> <span th:text="${g.moduleId}">-</span>
+                | <strong>Confidence:</strong> <span th:text="${g.confidence}">-</span>
+                | <strong>CWE:</strong> <span th:text="${g.cwes}">N/A</span>
+            </div>
+            <div class="finding-meta">
+                <strong>CVSS v3.1:</strong>
+                <span th:text="${g.cvssScore + ' (' + g.cvssRating + ')'}">0.0 (None)</span>
+                — <code th:text="${g.cvssVector}">CVSS:3.1/...</code>
+                (<span th:text="${g.cvssDisclaimer}">Baseline Posture Estimate</span>)
+            </div>
+            <p th:text="${g.description}">Description</p>
+            <div th:if="${!#lists.isEmpty(g.sampleEvidence)}">
+                <strong>Evidence (sanitized, distinct sample, max 300 chars each):</strong>
+                <div class="evidence-box" th:each="ev : ${g.sampleEvidence}" th:text="${ev}">-</div>
+            </div>
+            <div><strong>Remediation:</strong> <span th:text="${g.remediation}">-</span></div>
+            <div class="hosting-note-inline" th:if="${g.hostingNote != null}" th:text="${g.hostingNote}">Hosting note</div>
+            <p class="muted" th:if="${g.htmlCollapseAllTargets}">
+                <strong>Affected URLs:</strong> <span th:text="${g.pdfAffectedSummary}">All scanned targets</span>
+            </p>
+            <details th:if="${!g.htmlCollapseAllTargets}">
+                <summary th:text="${'Affected URLs (' + g.affectedCount + ')'}">Affected URLs</summary>
+                <ul class="url-list">
+                    <li th:each="u : ${g.affectedUrls}" th:text="${u}">-</li>
+                </ul>
+            </details>
+            <div class="finding-meta ref-line" th:if="${g.references != 'None'}">
+                <strong>References:</strong> <span th:text="${g.references}">-</span>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>Scanned Targets</h2>
+        <p class="empty" th:if="${#lists.isEmpty(targets)}">No targets completed successfully.</p>
+        <p class="table-note" th:if="${!#lists.isEmpty(targets)}">
+            <strong>Truncated:</strong> <code>No</code> = full response body read; <code>Yes (capped)</code> = body capped at <code>--max-body-kb</code>; <code>Skipped (...)</code> = body not inspected.
+            <strong>Passed Checks:</strong> <code>Explicit charset in Content-Type</code> applies to HTML/XHTML responses only (JSON is UTF-8 per RFC 8259).
+        </p>
+        <table th:if="${!#lists.isEmpty(targets)}">
+            <thead>
+            <tr>
+                <th>Final URL</th>
+                <th>Status</th>
+                <th>Content-Type</th>
+                <th>Platform</th>
+                <th>Body Hash</th>
+                <th title="Whether the response body was truncated at --max-body-kb (No = full body read)">Truncated</th>
+                <th>Duration</th>
+                <th>Findings</th>
+                <th>Passed Checks</th>
+                <th>Redirects</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="t : ${targets}">
+                <td th:text="${t.finalUrl}">-</td>
+                <td th:text="${t.statusCode}">200</td>
+                <td th:text="${t.contentType}">-</td>
+                <td th:text="${t.detectedPlatform}">-</td>
+                <td><code th:text="${t.bodyHashPrefix}">-</code></td>
+                <td th:text="${t.bodyTruncated}">No</td>
+                <td th:text="${t.duration}">0 ms</td>
+                <td th:text="${t.findingCount}">0</td>
+                <td class="passed-text" th:text="${t.passedChecks}">None</td>
+                <td th:text="${t.redirectSummary}">None</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section th:if="${!#lists.isEmpty(errors)}">
+        <h2>Target Connection &amp; Scope Errors</h2>
+        <table>
+            <thead>
+            <tr><th>Target URL</th><th>Diagnostic</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="e : ${errors}">
+                <td th:text="${e.targetUrl}">-</td>
+                <td th:text="${e.reason}">-</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section th:if="${!#lists.isEmpty(warnings)}">
+        <h2>Module Warnings</h2>
+        <table>
+            <thead>
+            <tr><th>Module</th><th>Target URL</th><th>Message</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="w : ${warnings}">
+                <td th:text="${w.moduleId}">-</td>
+                <td th:text="${w.targetUrl}">-</td>
+                <td th:text="${w.message}">-</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <footer>
+        Generated offline by <span th:text="${toolName + ' ' + toolVersion}">WirePrism</span>. Zero external scripts, fonts, or network references.
+    </footer>
+</div>
+</body>
+</html>

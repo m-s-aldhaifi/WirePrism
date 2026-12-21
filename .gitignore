@@ -1,0 +1,41 @@
+# Local scan outputs & user target lists
+reports/
+reports-*/
+targets.txt
+wireprism.local.yaml
+scan.sh
+tmp-smoke/
+SmokeTestServer.java
+
+# Private / internal workspace instructions
+ANTIGRAVITY.md
+
+# Build outputs
+target/
+*.jar
+*.war
+
+# Secrets, local environment files & certificates/keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.p12
+*.pfx
+*.crt
+
+# Logs, temporary files & OS / IDE artifacts
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+*.iml
+*.swp
+*~

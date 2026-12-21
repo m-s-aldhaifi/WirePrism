@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{24} - %replace(%msg){'[\r\n\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]',' '}%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="com.wireprism" level="INFO"/>
+    <logger name="org.apache.pdfbox" level="ERROR"/>
+    <logger name="org.apache.fontbox" level="ERROR"/>
+    <logger name="com.openhtmltopdf" level="WARN"/>
+    <logger name="org.thymeleaf" level="WARN"/>
+
+    <root level="WARN">
+        <appender-ref ref="STDERR"/>
+    </root>
+</configuration>

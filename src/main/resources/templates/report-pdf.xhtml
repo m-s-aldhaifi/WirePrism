@@ -1,0 +1,435 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${toolName + ' Security Policy Audit Report'}">WirePrism Report</title>
+    <style type="text/css">
+        @page {
+            size: A4;
+            margin: 15mm 13mm 17mm 13mm;
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-family: Helvetica, Arial, sans-serif;
+                font-size: 8pt;
+                color: #4b5563;
+            }
+            @bottom-left {
+                content: "WirePrism - Passive Security Policy Auditor";
+                font-family: Helvetica, Arial, sans-serif;
+                font-size: 8pt;
+                color: #4b5563;
+            }
+        }
+        @page targets {
+            size: A4 landscape;
+            margin: 12mm 13mm 15mm 13mm;
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-family: Helvetica, Arial, sans-serif;
+                font-size: 8pt;
+                color: #4b5563;
+            }
+            @bottom-left {
+                content: "WirePrism - Scanned Targets (Landscape)";
+                font-family: Helvetica, Arial, sans-serif;
+                font-size: 8pt;
+                color: #4b5563;
+            }
+        }
+        .targets-section { page: targets; width: 271mm; }
+        .portrait-section { page: auto; width: 100%; }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 9pt;
+            color: #111827;
+            line-height: 1.4;
+        }
+        h1 { font-size: 18pt; margin: 0 0 4pt 0; color: #0f172a; }
+        h2 { font-size: 11pt; margin: 10pt 0 4.5pt 0; padding-bottom: 2.5pt; border-bottom: 1pt solid #cbd5e1; color: #0f172a; }
+        p { margin: 2.5pt 0 4pt 0; }
+        .subtitle { color: #475569; font-size: 8.5pt; margin-bottom: 6pt; }
+        .notice {
+            background-color: #eff6ff;
+            border-left: 3pt solid #2563eb;
+            padding: 5pt 8pt;
+            font-size: 7.7pt;
+            margin: 5pt 0 5pt 0;
+        }
+        .hosting-notice {
+            background-color: #f0f9ff;
+            border: 0.6pt solid #bae6fd;
+            border-left: 3pt solid #0284c7;
+            padding: 4.5pt 8pt;
+            font-size: 7.4pt;
+            margin: 4pt 0 6pt 0;
+            page-break-inside: avoid;
+        }
+        .hosting-notice p { margin: 1.5pt 0 0 0; }
+        .hosting-note-inline {
+            font-size: 7pt;
+            color: #0369a1;
+            margin: 1.2pt 0 2pt 0;
+        }
+        .spa-notice {
+            background-color: #fffbeb;
+            border-left: 3pt solid #d97706;
+            padding: 4.5pt 7pt;
+            font-size: 7.3pt;
+            margin: 4pt 0;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 3pt; font-size: 7.6pt; table-layout: fixed; }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
+        th, td {
+            border: 0.5pt solid #cbd5e1;
+            padding: 3pt 4pt;
+            text-align: left;
+            vertical-align: top;
+            word-wrap: break-word;
+        }
+        .meta-table td { text-align: left; font-size: 7.4pt; }
+        .meta-table th { text-align: left; font-size: 7pt; white-space: nowrap; }
+        .targets-table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            font-size: 6.3pt;
+            -fs-table-paginate: paginate;
+        }
+        .targets-table thead { display: table-header-group; }
+        .targets-table tr { page-break-inside: avoid; }
+        .targets-table th, .targets-table td {
+            border: 0.5pt solid #cbd5e1;
+            padding: 2.6pt 3.5pt;
+            word-wrap: break-word;
+            vertical-align: top;
+        }
+        .targets-table th { font-size: 6.5pt; white-space: nowrap; padding: 2.8pt 3.5pt; }
+        .targets-table th.num-col, .targets-table td.num-cell { text-align: center; white-space: nowrap; }
+        .targets-table th.dur-col, .targets-table td.dur-cell { text-align: right; white-space: nowrap; padding-right: 5pt; }
+        .targets-table td.hash-cell { font-family: Courier, monospace; font-size: 6.2pt; white-space: nowrap; }
+        .targets-table td.url-cell { word-wrap: break-word; }
+        .summary-table th { font-size: 6.9pt; padding: 3pt 2.5pt; white-space: nowrap; text-align: center; }
+        .crawl-table { margin-top: 3pt; width: 100%; table-layout: fixed; }
+        .crawl-table th { font-size: 6.8pt; padding: 3pt 3pt; white-space: nowrap; text-align: center; }
+        .crawl-table td { text-align: center; font-size: 7.7pt; padding: 2.8pt 3pt; }
+        .legend-note { font-size: 6.7pt; color: #475569; margin: 2pt 0 4pt 0; }
+        th { background-color: #f1f5f9; font-weight: bold; }
+        .summary-table td { text-align: center; }
+        .summary-num { font-size: 11.5pt; font-weight: bold; display: block; }
+        .mono { font-family: Courier, monospace; font-size: 6.8pt; word-wrap: break-word; }
+        .finding {
+            border: 0.75pt solid #cbd5e1;
+            padding: 4.5pt 7pt;
+            margin-bottom: 5.5pt;
+            page-break-inside: avoid;
+            font-size: 8.1pt;
+            line-height: 1.28;
+        }
+        .finding p { margin: 1.6pt 0 2.2pt 0; }
+        .badge {
+            display: inline-block;
+            padding: 1pt 4.5pt;
+            font-size: 6.7pt;
+            font-weight: bold;
+            color: #ffffff;
+            background-color: #475569;
+            margin-right: 4pt;
+        }
+        .baseline-notice {
+            background-color: #f0fdf4;
+            border: 0.6pt solid #86efac;
+            border-left: 3pt solid #16a34a;
+            padding: 4pt 8pt;
+            font-size: 7.4pt;
+            margin: 4pt 0 5pt 0;
+            page-break-inside: avoid;
+        }
+        .baseline-NEW { background-color: #b91c1c; }
+        .baseline-EXISTING { background-color: #475569; }
+        .sev-CRITICAL { background-color: #dc2626; }
+        .sev-HIGH { background-color: #ea580c; }
+        .sev-MEDIUM { background-color: #ca8a04; }
+        .sev-LOW { background-color: #0284c7; }
+        .sev-INFO { background-color: #64748b; }
+        .evidence {
+            background-color: #f8fafc;
+            border: 0.5pt solid #e2e8f0;
+            padding: 2.4pt 4.5pt;
+            font-family: Courier, monospace;
+            font-size: 6.6pt;
+            margin: 1.8pt 0;
+            word-wrap: break-word;
+        }
+        .url-wrap {
+            font-family: Courier, monospace;
+            font-size: 6.5pt;
+            color: #334155;
+            word-wrap: break-word;
+            margin: 1.2pt 0;
+        }
+        .meta { font-size: 7.2pt; color: #334155; }
+    </style>
+</head>
+<body>
+    <h1><span th:text="${toolName}">WirePrism</span> <span th:text="${'v' + toolVersion}">v1.2.1</span></h1>
+    <p class="subtitle" th:text="${scanMode}">PASSIVE_ONLY</p>
+
+    <table class="meta-table">
+        <colgroup>
+            <col style="width: 24%;"/>
+            <col style="width: 13%;"/>
+            <col style="width: 13%;"/>
+            <col style="width: 50%;"/>
+        </colgroup>
+        <tr>
+            <th>Generated (UTC)</th>
+            <th>Duration</th>
+            <th>Max Severity</th>
+            <th>Modules</th>
+        </tr>
+        <tr>
+            <td th:text="${generatedAt}">-</td>
+            <td th:text="${durationMs + ' ms'}">0 ms</td>
+            <td th:text="${maxSeverity}">NONE</td>
+            <td th:text="${enabledModules}">-</td>
+        </tr>
+    </table>
+
+    <div class="notice">
+        <strong>Methodology and Scoring Notice: </strong>
+        <span th:text="${disclaimer}">Passive disclaimer</span>
+    </div>
+
+    <div class="hosting-notice" th:if="${!#lists.isEmpty(hostingContexts)}">
+        <strong>Detected Hosting Context</strong>
+        <p th:each="hc : ${hostingContexts}">
+            <strong th:text="${hc.platform + ' (' + hc.affectedTargets + '/' + hc.totalTargets + ' targets): '}">Platform: </strong>
+            <span th:text="${hc.guidance}">Hosting guidance</span>
+        </p>
+    </div>
+
+    <div class="baseline-notice" th:if="${baselineEnabled}">
+        <strong>Baseline Comparison</strong>
+        <span th:text="${' (' + baselineView.baselinePath + '): new=' + baselineView.newCount + ', existing=' + baselineView.existingCount + ', resolved=' + baselineView.resolvedCount}">Baseline summary</span>
+        <span th:if="${baselineView.targetSetChanged}"> - Note: scanned target set differs from baseline.</span>
+    </div>
+
+    <h2>Scan Summary</h2>
+    <table class="summary-table">
+        <tr>
+            <th>Requested</th>
+            <th>Succeeded</th>
+            <th>Failed</th>
+            <th>Findings</th>
+            <th>Groups</th>
+            <th>Warnings</th>
+            <th>Critical</th>
+            <th>High</th>
+            <th>Medium</th>
+            <th>Low</th>
+            <th>Info</th>
+        </tr>
+        <tr>
+            <td><span class="summary-num" th:text="${targetsRequested}">0</span></td>
+            <td><span class="summary-num" th:text="${targetsSucceeded}">0</span></td>
+            <td><span class="summary-num" th:text="${targetsFailed}">0</span></td>
+            <td><span class="summary-num" th:text="${totalFindings}">0</span></td>
+            <td><span class="summary-num" th:text="${groupedFindingCount}">0</span></td>
+            <td><span class="summary-num" th:text="${moduleWarningCount}">0</span></td>
+            <td><span class="summary-num" th:text="${countCritical}">0</span></td>
+            <td><span class="summary-num" th:text="${countHigh}">0</span></td>
+            <td><span class="summary-num" th:text="${countMedium}">0</span></td>
+            <td><span class="summary-num" th:text="${countLow}">0</span></td>
+            <td><span class="summary-num" th:text="${countInfo}">0</span></td>
+        </tr>
+    </table>
+
+    <div th:if="${crawlEnabled}">
+        <h2>Passive Site Crawl Statistics</h2>
+        <table class="crawl-table">
+            <colgroup>
+                <col style="width: 14%;"/>
+                <col style="width: 14%;"/>
+                <col style="width: 14%;"/>
+                <col style="width: 16.5%;"/>
+                <col style="width: 13.5%;"/>
+                <col style="width: 13%;"/>
+                <col style="width: 15%;"/>
+            </colgroup>
+            <tr>
+                <th>Seeds</th>
+                <th>Discovered</th>
+                <th>Scanned</th>
+                <th>Failed</th>
+                <th>Sitemap</th>
+                <th>Max Depth</th>
+                <th>Timed Out</th>
+            </tr>
+            <tr>
+                <td th:text="${crawlStats.seedCount}">0</td>
+                <td th:text="${crawlStats.pagesDiscovered}">0</td>
+                <td th:text="${crawlStats.pagesScanned}">0</td>
+                <td th:text="${crawlStats.pagesFailed}">0</td>
+                <td th:text="${crawlStats.sitemapUrlsFound}">0</td>
+                <td th:text="${crawlStats.maxDepthReached}">0</td>
+                <td th:text="${crawlStats.timedOut}">No</td>
+            </tr>
+            <tr>
+                <th>Skip Robots</th>
+                <th>Skip Safety</th>
+                <th>Skip Assets</th>
+                <th>Skip Query Cap</th>
+                <th>Skip Scope</th>
+                <th colspan="2">Skip Cap</th>
+            </tr>
+            <tr>
+                <td th:text="${crawlStats.skippedByRobots}">0</td>
+                <td th:text="${crawlStats.skippedBySafetyFilter}">0</td>
+                <td th:text="${crawlStats.skippedByAssetFilter}">0</td>
+                <td th:text="${crawlStats.skippedByQueryCap}">0</td>
+                <td th:text="${crawlStats.skippedByScope}">0</td>
+                <td colspan="2" th:text="${crawlStats.skippedByCap}">0</td>
+            </tr>
+        </table>
+        <p class="meta" th:if="${crawlStats.skippedByScope &gt; 0 and !#strings.isEmpty(crawlStats.skippedHostsSummary)}">
+            <strong th:text="${crawlStats.skippedPdfLabel}">Skipped out-of-scope hosts: </strong>
+            <span th:text="${crawlStats.skippedHostsSummary}">-</span>
+        </p>
+        <div class="spa-notice" th:if="${crawlStats.authGateDetected}">
+            <strong th:text="${crawlStats.authGateNotice}">Login gate notice</strong>
+        </div>
+        <div class="spa-notice" th:if="${crawlStats.jsShellDetected}">
+            <strong th:text="${crawlStats.jsShellNotice}">JS shell notice</strong>
+        </div>
+        <div class="spa-notice" th:each="c : ${crawlStats.clusters}">
+            <strong th:text="${c.notice}">SPA fallback notice</strong>
+            <span th:if="${!#strings.isEmpty(c.pdfPathsNote)}" th:text="${' ' + c.pdfPathsNote}"></span>
+            <span> (hash: </span><span class="mono" th:text="${c.hashPrefix}">0000</span><span>)</span>
+        </div>
+    </div>
+
+    <h2>Grouped Findings (<span th:text="${groupedFindingCount}">0</span> groups / <span th:text="${totalFindings}">0</span> total)</h2>
+    <p class="meta" th:text="${'CVSS v3.1 note: ' + cvssDisclaimer}">CVSS note</p>
+    <p th:if="${#lists.isEmpty(groupedFindings)}">No passive findings were reported for the reachable targets.</p>
+
+    <div class="finding" th:each="g : ${groupedFindings}">
+        <p>
+            <span th:class="${'badge sev-' + g.severity}" th:text="${g.severity}">INFO</span>
+            <span th:if="${g.baselineStatus != null}" th:class="${'badge baseline-' + g.baselineStatus}" th:text="${g.baselineStatus}">NEW</span>
+            <span class="mono" th:text="${g.ruleId}">RULE</span>
+            <span> - </span>
+            <strong th:text="${g.title}">Title</strong>
+            <span> - </span>
+            <span class="meta" th:text="${'Affected URLs (' + g.affectedCount + ')'}">Affected URLs (1)</span>
+        </p>
+        <p class="meta">
+            <strong>Module:</strong> <span th:text="${g.moduleId}">-</span>
+            | <strong>Confidence:</strong> <span th:text="${g.confidence}">-</span>
+            | <strong>CWE:</strong> <span th:text="${g.cwes}">N/A</span>
+        </p>
+        <p class="meta">
+            <strong>CVSS v3.1:</strong>
+            <span th:text="${g.cvssScore + ' (' + g.cvssRating + ')'}">0.0 (None)</span>
+            <span> - </span>
+            <span class="mono" th:text="${g.cvssVector}">CVSS:3.1/...</span>
+            <span> (</span><span th:text="${g.cvssDisclaimer}">Estimate</span><span>)</span>
+        </p>
+        <p th:text="${g.description}">Description</p>
+        <div th:if="${!#lists.isEmpty(g.sampleEvidence)}">
+            <p class="meta"><strong>Evidence (sanitized, distinct sample, max 300 chars each):</strong></p>
+            <div class="evidence" th:each="ev : ${g.sampleEvidence}" th:text="${ev}">-</div>
+        </div>
+        <p><strong>Remediation: </strong><span th:text="${g.remediation}">-</span></p>
+        <p class="hosting-note-inline" th:if="${g.hostingNote != null}" th:text="${g.hostingNote}">Hosting note</p>
+        <p class="url-wrap"><strong>Affected URLs: </strong><span th:text="${g.pdfAffectedSummary}">-</span></p>
+        <p class="meta" th:if="${g.references != 'None'}"><strong>References: </strong><span th:text="${g.references}">-</span></p>
+    </div>
+
+    <div class="targets-section">
+        <h2>Scanned Targets</h2>
+        <p th:if="${#lists.isEmpty(targets)}">No targets completed successfully.</p>
+        <p class="legend-note" th:if="${!#lists.isEmpty(targets)}">
+            <strong>Passed Checks Legend: </strong>
+            HSTS Strong/OK = Strict-Transport-Security; CSP Header = enforcing Content-Security-Policy header;
+            Anti-Clickjack = frame-ancestors or X-Frame-Options; XCTO nosniff = X-Content-Type-Options;
+            Referrer Hdr/Meta Referrer = Referrer-Policy; Perm-Policy = Permissions-Policy;
+            COOP/COEP/CORP = cross-origin isolation headers; Auth no-store = Cache-Control: no-store;
+            No Cookies/Cookies OK = Set-Cookie hygiene; CORS OK = no CORS misconfig;
+            No DB Err (* = scanned prefix) = passive SQLi error check; Charset OK = explicit Content-Type charset (HTML);
+            TLS 1.3/1.2 &amp; Cert &gt;30d = TLS handshake; HTML OK = passive HTML hygiene.
+        </p>
+        <table class="targets-table" th:if="${!#lists.isEmpty(targets)}">
+            <colgroup>
+                <col style="width: 25%;"/>
+                <col style="width: 4%;"/>
+                <col style="width: 10.5%;"/>
+                <col style="width: 7.5%;"/>
+                <col style="width: 11.5%;"/>
+                <col style="width: 6.5%;"/>
+                <col style="width: 4%;"/>
+                <col style="width: 21.5%;"/>
+                <col style="width: 9.5%;"/>
+            </colgroup>
+            <thead>
+            <tr>
+                <th style="width: 25%;">Final URL</th>
+                <th class="num-col" style="width: 4%;">Code</th>
+                <th style="width: 10.5%;">Content-Type</th>
+                <th style="width: 7.5%;">Platform</th>
+                <th style="width: 11.5%;">Body Hash</th>
+                <th class="dur-col" style="width: 6.5%;">Duration</th>
+                <th class="num-col" style="width: 4%;">Count</th>
+                <th style="width: 21.5%;">Passed Checks</th>
+                <th style="width: 9.5%;">Redirects</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="t : ${targets}">
+                <td class="url-cell" th:text="${t.finalUrl}">-</td>
+                <td class="num-cell" th:text="${t.statusCode}">200</td>
+                <td th:text="${t.contentType}">-</td>
+                <td th:text="${t.detectedPlatform}">-</td>
+                <td class="hash-cell" th:text="${t.bodyHashPrefix}">-</td>
+                <td class="dur-cell" th:text="${t.duration}">0 ms</td>
+                <td class="num-cell" th:text="${t.findingCount}">0</td>
+                <td th:text="${t.pdfPassedChecks}">None</td>
+                <td th:text="${t.redirectSummary}">None</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="portrait-section" th:if="${!#lists.isEmpty(errors) or !#lists.isEmpty(warnings)}">
+        <div th:if="${!#lists.isEmpty(errors)}">
+            <h2>Target Connection and Scope Errors</h2>
+            <table>
+                <tr>
+                    <th>Target URL</th>
+                    <th>Diagnostic</th>
+                </tr>
+                <tr th:each="e : ${errors}">
+                    <td th:text="${e.targetUrl}">-</td>
+                    <td th:text="${e.reason}">-</td>
+                </tr>
+            </table>
+        </div>
+
+        <div th:if="${!#lists.isEmpty(warnings)}">
+            <h2>Module Warnings</h2>
+            <table>
+                <tr>
+                    <th>Module</th>
+                    <th>Target URL</th>
+                    <th>Message</th>
+                </tr>
+                <tr th:each="w : ${warnings}">
+                    <td th:text="${w.moduleId}">-</td>
+                    <td th:text="${w.targetUrl}">-</td>
+                    <td th:text="${w.message}">-</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

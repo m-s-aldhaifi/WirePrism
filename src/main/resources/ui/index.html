@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>WirePrism — Local Passive Security Auditor</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+    <link rel="stylesheet" href="/styles.css"/>
+    <script src="/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="logo-mark" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true" focusable="false">
+                <defs>
+                    <linearGradient id="wp-ui-shield-bg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#13223d"/>
+                        <stop offset="100%" stop-color="#0b1020"/>
+                    </linearGradient>
+                    <linearGradient id="wp-ui-prism-edge" x1="0" y1="1" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#38bdf8"/>
+                        <stop offset="50%" stop-color="#60a5fa"/>
+                        <stop offset="100%" stop-color="#0ea5e9"/>
+                    </linearGradient>
+                    <clipPath id="wp-ui-inner-clip">
+                        <path d="M32 9.5 L49.5 17.2 V29.6 C49.5 40.9 41.6 49.1 32 53.7 C22.4 49.1 14.5 40.9 14.5 29.6 V17.2 Z"/>
+                    </clipPath>
+                </defs>
+                <path d="M32 4 L55 14 V30 C55 44.5 44.8 54.6 32 60 C19.2 54.6 9 44.5 9 30 V14 Z" fill="url(#wp-ui-shield-bg)" stroke="#091120" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M32 9.5 L49.5 17.2 V29.6 C49.5 40.9 41.6 49.1 32 53.7 C22.4 49.1 14.5 40.9 14.5 29.6 V17.2 Z" fill="none" stroke="#263b61" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M32 4 L55 14 V30 C55 44.5 44.8 54.6 32 60 Z" fill="#050914" fill-opacity="0.28"/>
+                <g clip-path="url(#wp-ui-inner-clip)">
+                    <rect x="11" y="32.6" width="13.2" height="2.8" fill="#e6ecf8"/>
+                    <polygon points="23.5,33.6 37.9,26.8 39.2,29.3 23.5,34.4" fill="#38bdf8" fill-opacity="0.58"/>
+                    <polygon points="23.5,33.8 40.9,32.7 40.9,35.3 23.5,34.2" fill="#34d399" fill-opacity="0.58"/>
+                    <polygon points="23.5,34.0 43.4,37.8 42.1,40.4 23.5,34.6" fill="#fbbf24" fill-opacity="0.58"/>
+                    <polygon points="37.4,27.0 54,19.4 54,24.8 38.6,29.4" fill="#38bdf8"/>
+                    <polygon points="40.6,32.6 54,31.2 54,36.8 40.6,35.4" fill="#34d399"/>
+                    <polygon points="43.0,37.6 54,42.5 54,47.8 41.8,40.2" fill="#fbbf24"/>
+                </g>
+                <polygon points="32,17.5 18.5,42.5 45.5,42.5" fill="#0b152a" fill-opacity="0.32" stroke="url(#wp-ui-prism-edge)" stroke-width="2.6" stroke-linejoin="round"/>
+            </svg>
+        </div>
+        <div>
+            <h1>WirePrism <span id="version-badge" class="pill muted-pill">v1.2.1</span></h1>
+            <p class="subtitle">Strictly passive DevSecOps security &amp; policy auditor — local loopback UI</p>
+        </div>
+    </div>
+    <div class="topbar-actions">
+        <span class="pill passive-pill">PASSIVE ONLY (GET / HEAD)</span>
+        <button id="theme-toggle" type="button" class="btn btn-secondary">Light Theme</button>
+    </div>
+</header>
+
+<div id="token-warning" class="alert alert-warn hidden">
+    Session token missing. Open the exact <code>http://127.0.0.1:&lt;port&gt;/#token=...</code> URL printed by <code>wireprism ui</code>.
+</div>
+
+<main class="layout">
+    <aside class="sidebar">
+        <div class="panel">
+            <h2>Recent Runs</h2>
+            <p id="runs-empty" class="muted small">No scans run in this session yet (max 10 retained).</p>
+            <ul id="runs-list" class="runs-list"></ul>
+        </div>
+        <div class="panel">
+            <h2>Import wireprism.yaml</h2>
+            <p class="muted small">Validated server-side via hardened <code>ConfigLoader</code> (max 64 KiB).</p>
+            <input id="yaml-file-input" type="file" accept=".yaml,.yml,text/yaml,text/plain" class="input file-input"/>
+            <textarea id="yaml-input" rows="5" class="input mono" placeholder="targets:&#10;  - https://example.com/"></textarea>
+            <button id="import-yaml-btn" type="button" class="btn btn-secondary full-width">Load YAML Settings</button>
+            <div id="yaml-ignored-notice" class="alert alert-warn hidden"></div>
+        </div>
+    </aside>
+
+    <section class="content">
+        <div class="panel">
+            <h2>New Passive Scan</h2>
+            <form id="scan-form">
+                <div class="field">
+                    <label for="targets-input">Target URL(s) <span class="muted">(one per line)</span></label>
+                    <textarea id="targets-input" rows="3" class="input mono" placeholder="https://example.com/" required></textarea>
+                </div>
+
+                <div class="grid-3">
+                    <div class="field">
+                        <label for="allow-hosts-input">Allow Hosts <span class="muted">(optional; auto-pins exact URL host)</span></label>
+                        <input id="allow-hosts-input" type="text" class="input mono" placeholder="example.com, api.example.com"/>
+                    </div>
+                    <div class="field">
+                        <label for="method-select">HTTP Method</label>
+                        <select id="method-select" class="input">
+                            <option value="GET">GET (baseline + passive body checks)</option>
+                            <option value="HEAD">HEAD (headers only; disables crawl)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="fail-on-select">Fail-On Threshold</label>
+                        <select id="fail-on-select" class="input">
+                            <option value="critical">critical</option>
+                            <option value="high" selected>high</option>
+                            <option value="medium">medium</option>
+                            <option value="low">low</option>
+                            <option value="info">info</option>
+                            <option value="none">none</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="toggles-row">
+                    <label class="checkbox-label">
+                        <input id="crawl-enabled" type="checkbox"/>
+                        <span>Discover &amp; scan internal pages (<code>--crawl</code>)</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input id="include-www" type="checkbox"/>
+                        <span>Include exact <code>www.</code> sibling (<code>--include-www</code>)</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input id="allow-private" type="checkbox"/>
+                        <span>Allow private / loopback IPs (<code>--local</code>)</span>
+                    </label>
+                    <span id="local-warning-badge" class="pill warn-pill hidden">PRIVATE IPs ENABLED</span>
+                </div>
+
+                <details id="advanced-options" class="advanced-panel">
+                    <summary>Advanced Options</summary>
+                    <p class="muted small advanced-hint">Crawl and network limits are validated server-side via <code>CrawlConfig</code> and <code>ScanConfig</code>.</p>
+                    <div class="grid-4">
+                        <div class="field">
+                            <label for="crawl-max-pages">Max Pages (1–200)</label>
+                            <input id="crawl-max-pages" type="number" class="input" min="1" max="200" step="1" value="25"/>
+                        </div>
+                        <div class="field">
+                            <label for="crawl-max-depth">Max Depth (0–5)</label>
+                            <input id="crawl-max-depth" type="number" class="input" min="0" max="5" step="1" value="2"/>
+                        </div>
+                        <div class="field">
+                            <label for="crawl-timeout-sec">Crawl Timeout s (5–300)</label>
+                            <input id="crawl-timeout-sec" type="number" class="input" min="5" max="300" step="1" value="60"/>
+                        </div>
+                        <div class="field checkbox-align">
+                            <label class="checkbox-label">
+                                <input id="crawl-respect-robots" type="checkbox" checked/>
+                                <span>Respect <code>robots.txt</code></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="grid-4">
+                        <div class="field">
+                            <label for="rate-limit-ms">Rate Limit ms (0–60000)</label>
+                            <input id="rate-limit-ms" type="number" class="input" min="0" max="60000" step="1" placeholder="auto (100 when crawling)"/>
+                        </div>
+                        <div class="field">
+                            <label for="timeout-sec">Request Timeout s (1–120)</label>
+                            <input id="timeout-sec" type="number" class="input" min="1" max="120" step="1" value="10"/>
+                        </div>
+                        <div class="field">
+                            <label for="max-redirects">Max Redirects (0–5)</label>
+                            <input id="max-redirects" type="number" class="input" min="0" max="5" step="1" value="3"/>
+                        </div>
+                        <div class="field">
+                            <label for="threads-input">Threads (1–64)</label>
+                            <input id="threads-input" type="number" class="input" min="1" max="64" step="1" value="4"/>
+                        </div>
+                    </div>
+                </details>
+
+                <div class="grid-2 modules-formats-row">
+                    <div class="field">
+                        <span class="label-text">Passive Modules</span>
+                        <div id="modules-container" class="modules-grid"></div>
+                    </div>
+                    <div class="field">
+                        <span class="label-text">Report Formats</span>
+                        <div id="formats-container" class="formats-grid"></div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button id="start-scan-btn" type="submit" class="btn btn-primary">Start Passive Scan</button>
+                    <span id="scan-status" class="muted small"></span>
+                </div>
+
+                <div class="cli-preview-panel">
+                    <div class="cli-preview-head">
+                        <span class="label-text">Equivalent CLI Command</span>
+                        <div class="cli-copy-wrap">
+                            <span id="copy-cli-status" class="muted small"></span>
+                            <button id="copy-cli-btn" type="button" class="btn btn-secondary btn-compact">Copy</button>
+                        </div>
+                    </div>
+                    <pre id="cli-preview" class="cli-preview mono">wireprism scan</pre>
+                </div>
+            </form>
+            <div id="error-banner" class="alert alert-error hidden"></div>
+        </div>
+
+        <div id="results-area" class="hidden">
+            <div class="panel">
+                <div class="results-header">
+                    <div>
+                        <h2>Scan Results</h2>
+                        <p id="report-meta" class="muted small"></p>
+                    </div>
+                    <div id="download-buttons" class="btn-group"></div>
+                </div>
+
+                <div id="summary-cards" class="cards-grid"></div>
+
+                <div id="hosting-context-panel" class="hosting-banner hidden"></div>
+                <div id="baseline-panel" class="baseline-banner hidden"></div>
+
+                <div id="crawl-stats-panel" class="subpanel hidden">
+                    <h3>Passive Site Crawl Statistics</h3>
+                    <div id="crawl-stats-grid" class="crawl-grid"></div>
+                    <div id="skipped-scope-container"></div>
+                    <div id="auth-gate-container"></div>
+                    <div id="spa-clusters-container"></div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="toolbar">
+                    <div class="btn-group">
+                        <button id="view-grouped-btn" type="button" class="btn btn-secondary active">Grouped Findings</button>
+                        <button id="view-target-btn" type="button" class="btn btn-secondary">By Target</button>
+                    </div>
+                    <div id="severity-chips" class="chips"></div>
+                    <input id="search-input" type="search" class="input search-input" placeholder="Search rule, URL, evidence, platform..."/>
+                </div>
+                <p id="disclaimer-note" class="muted small"></p>
+                <div id="findings-container"></div>
+                <div id="targets-container" class="hidden"></div>
+            </div>
+
+            <div id="diagnostics-panel" class="panel hidden">
+                <h2>Errors &amp; Module Warnings</h2>
+                <div id="errors-container"></div>
+                <div id="warnings-container"></div>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

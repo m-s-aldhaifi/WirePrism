@@ -1,0 +1,65 @@
+name: Bug Report
+description: Report a bug, crash, or unexpected behavior in WirePrism.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security warning:** Do **NOT** paste cookies, API tokens, `Authorization` headers,
+        private target URLs containing secrets, or confidential scan reports.
+        For security vulnerabilities in WirePrism itself, please use **Security -> Report a vulnerability**.
+
+  - type: input
+    id: version
+    attributes:
+      label: WirePrism version
+      placeholder: "1.2.1"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Execution mode
+      options:
+        - CLI (local installed launcher / java -jar)
+        - Local Web UI (wireprism ui)
+        - Container (Podman)
+        - Container (Docker)
+        - GitHub Actions / CI
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: OS & Java version
+      placeholder: "e.g., Fedora 41 / OpenJDK 21.0.x (or container image tag)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Sanitized reproduction steps
+      description: Use example.com or a minimal local server instead of sensitive private targets or secrets.
+      placeholder: |
+        1. Run `wireprism scan https://example.com/ ...`
+        2. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. actual behavior
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: sanitized
+    attributes:
+      label: Privacy check
+      options:
+        - label: I have removed all cookies, tokens, Authorization headers, credentials, and private/sensitive target data.
+          required: true

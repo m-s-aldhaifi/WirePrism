@@ -1,0 +1,38 @@
+# Version control, CI & brand assets
+.git/
+.github/
+assets/
+
+# Local scan outputs, target lists & internal workspace docs
+reports/
+reports-*/
+tmp-smoke/
+targets.txt
+ANTIGRAVITY.md
+scan.sh
+wireprism.local.yaml
+
+# Build outputs & non-runtime host files
+target/
+bin/
+scripts/
+man/
+*.md
+*.class
+
+# Secrets, local environment files & certificates/keys
+.env*
+*.key
+*.pem
+*.jks
+*.p12
+*.pfx
+*.crt
+
+# Logs, IDE & OS metadata
+.idea/
+.vscode/
+*.iml
+*.log
+.DS_Store
+Thumbs.db

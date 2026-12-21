@@ -1,0 +1,468 @@
+.TH WIREPRISM 1 "December 2026" "WirePrism 1.2.1" "User Commands"
+.SH NAME
+wireprism \- strictly passive web security and policy auditor
+.SH SYNOPSIS
+.B wireprism
+.RI [ OPTIONS ]
+.br
+.B wireprism scan
+.RI [ OPTIONS ]
+.RI [ URL ...]
+.br
+.B wireprism init
+.RI [ PATH ]
+.RB [ \-\-force ]
+.br
+.B wireprism ui
+.RB [ \-\-port
+.IR PORT ]
+.RB [ \-\-open ]
+.RB [ \-o | \-\-out
+.IR DIR ]
+.br
+.B wireprism modules
+.br
+.B wireprism completion
+.RI [ bash | zsh ]
+.SH DESCRIPTION
+.B WirePrism
+is a strictly defensive, passive\-only DevSecOps web security and HTTP policy auditor written in Java 21.
+It sends a single baseline
+.B GET
+or
+.B HEAD
+request per endpoint (with optional bounded, passive site crawling via
+.BR \-\-crawl ),
+passes each immutable response to eight passive audit modules, and writes hardened
+.BR HTML ,
+.BR PDF ,
+.BR JSON ,
+and
+.B SARIF 2.1.0
+reports with deterministic CI/CD exit codes.
+.PP
+WirePrism sends zero active exploit payloads, attack strings, fuzzing probes, form submissions, or state\-changing requests.
+Run WirePrism only against systems you own or have explicit written authorization to assess.
+.PP
+Running
+.B wireprism
+with no arguments prints a concise Quick Start guide.
+Legacy v1.0 root flags (without the
+.B scan
+subcommand) remain supported and stay strictly fail\-closed, requiring explicit
+.B \-\-allow\-host
+or YAML
+.BR allowHosts .
+.SH COMMANDS
+.TP
+.BR scan " [" \fIURL\fR ...]
+Run a passive security and policy audit against explicit URL(s),
+.BR \-\-targets\-file ,
+or
+.BR \-c " " \fIwireprism.yaml\fR.
+When explicit positional or
+.B \-t
+URL(s) are given with no
+.BR \-\-targets\-file ,
+no
+.BR \-\-allow\-host ,
+and no YAML
+.BR allowHosts ,
+WirePrism automatically pins scope to the exact literal normalized
+.IR host [: port ]
+values of those URLs and disables external redirects.
+.TP
+.BR init " [" \fIPATH\fR "] [" \-\-force ]
+Write a commented starter
+.I wireprism.yaml
+configuration file (default:
+.IR ./wireprism.yaml ).
+Refuses to overwrite existing files without
+.B \-\-force
+and always refuses symlinks.
+.TP
+.BR ui " [" \-\-port " " \fIPORT\fR "] [" \-\-open "] [" \-o | \-\-out " " \fIDIR\fR ]
+Start the hardened loopback\-only local Web UI bound strictly to
+.B 127.0.0.1
+(default port:
+.BR 8787 ,
+range: 1024\-65535 or 0 for ephemeral port; default report dir:
+.IR ./reports/ui ).
+Prints a one\-time launch URL containing a 256\-bit session token in the URL fragment
+.RI ( #token=... ).
+.TP
+.B modules
+List all eight passive audit modules
+.RI ( headers ,
+.IR cookies ,
+.IR cors ,
+.IR info\-leak ,
+.IR sqli\-passive ,
+.IR xss\-defense ,
+.IR tls ,
+.IR html\-hygiene )
+and their honest passive scope.
+.TP
+.BR completion " [" bash | zsh ]
+Generate a Picocli AutoComplete shell tab\-completion script for
+.B bash
+(default) or
+.BR zsh .
+.SH OPTIONS
+.SS Target & Scope
+.TP
+.BR \-t ", " \-\-target " " \fIURL\fR
+Target HTTP/HTTPS URL (repeatable).
+.TP
+.BR \-\-targets\-file " " \fIPATH\fR
+File containing one target URL per line (\fB#\fR comments allowed; max 1 MiB / 1000 lines).
+Always requires explicit
+.BR \-\-allow\-host .
+.TP
+.BR \-\-allow\-host " " \fIHOST\fR [: \fIPORT\fR ]
+Explicitly permitted host or host:port (repeatable or comma\-separated; no wildcards, userinfo, backslashes, percent\-escapes, or paths).
+.TP
+.B \-\-include\-www
+Opt\-in: also allow the exact
+.BI www. host
+sibling for public DNS names (never applied to IP addresses or
+.IR localhost ).
+.TP
+.BR \-\-local ", " \-\-allow\-private\-ips
+Allow scanning loopback, RFC 1918 private, link\-local, cloud metadata, multicast, and IPv6 ULA/site\-local IP addresses.
+Use only for authorized local or staging targets.
+.SS Crawling
+.TP
+.B \-\-crawl
+Enable bounded, strictly passive BFS site crawling using
+.IR robots.txt ,
+XXE\-hardened
+.IR sitemap.xml ,
+and HTML links
+.RI ( <a\ href> ,
+.IR <area\ href> ,
+.IR <link\ rel="canonical"> ).
+Cannot be combined with
+.BR "\-\-method HEAD" .
+Applies a 100 ms polite default rate limit if
+.B \-\-rate\-limit\-ms
+is omitted.
+.TP
+.BR \-\-max\-pages " " \fIN\fR
+Maximum pages scanned when crawling (1\-200; default:
+.BR 25 ).
+.TP
+.BR \-\-max\-depth " " \fIN\fR
+Maximum BFS link depth when crawling (0\-5; default:
+.BR 2 ).
+.TP
+.BR \-\-crawl\-timeout\-sec " " \fISECONDS\fR
+Global monotonic wall\-clock crawl deadline (5\-300; default:
+.BR 60 ).
+Partial results are returned with
+.B timedOut: true
+when reached.
+.TP
+.B \-\-ignore\-robots
+Ignore
+.I robots.txt
+.B Disallow:
+rules while crawling (authorized owned sites only).
+.SS Output & Reports
+.TP
+.BR \-f ", " \-\-format " " \fILIST\fR
+Comma\-separated output formats:
+.IR html ,
+.IR pdf ,
+.IR json ,
+.I sarif
+(default:
+.BR html,json ).
+.TP
+.BR \-o ", " \-\-out " " \fIDIR\fR
+Output directory for fixed report filenames
+.RI ( wireprism\-report.html ,
+.IR wireprism\-report.pdf ,
+.IR wireprism\-report.json ,
+.IR wireprism\-report.sarif ;
+default:
+.IR ./reports ).
+Report files are written atomically with owner\-only
+.B 0600
+POSIX permissions.
+.TP
+.B \-\-open
+Best\-effort open of generated
+.I wireprism\-report.html
+(or the authenticated UI launch URL with
+.BR "wireprism ui" )
+in the default browser on non\-headless systems.
+.SS Network & Limits
+.TP
+.BR \-\-method " " \fIGET\fR | \fIHEAD\fR
+Strictly passive HTTP method (default:
+.BR GET ).
+.TP
+.BR \-H ", " \-\-header " " \fI"Name:\ Value"\fR
+Custom printable US\-ASCII request header (repeatable).
+Rejects CR/LF/control characters, case\-insensitive duplicate names (including across YAML, CLI, and
+.BR \-\-header\-env ),
+JDK\-restricted headers, and non\-identity
+.BR Accept\-Encoding .
+.TP
+.BR \-\-header\-env " " \fINAME=ENV_VAR\fR
+Load a custom request header value from an environment variable at runtime (repeatable; variable name must match
+.BR ^[A\-Za\-z_][A\-Za\-z0\-9_]{0,127}$ ).
+Fails closed if missing, empty, non\-ASCII, or containing control characters.
+The resolved secret value is never logged, echoed in errors, or written to reports, and sensitive headers are stripped on cross\-origin/port redirects.
+.TP
+.BR \-\-ca\-cert " " \fIPATH\fR
+Optional PEM/X.509 CA certificate appended to system trust anchors.
+Certificate and hostname verification are never disabled.
+.TP
+.BR \-\-threads " " \fIN\fR
+Worker threads / maximum in\-flight requests (1\-64; default:
+.BR 4 ).
+.TP
+.B \-\-virtual\-threads
+Use Java 21 virtual threads bounded by the
+.B \-\-threads
+semaphore.
+.TP
+.BR \-\-rate\-limit\-ms " " \fIMS\fR
+Minimum monotonic interval between request starts in milliseconds (0\-60000; default:
+.BR 0 ,
+or
+.B 100
+when
+.B \-\-crawl
+is enabled and omitted).
+.TP
+.BR \-\-timeout\-sec " " \fISECONDS\fR
+Connect and per\-hop end\-to\-end request deadline in seconds (1\-120; default:
+.BR 10 ).
+.TP
+.BR \-\-max\-redirects " " \fIN\fR
+Maximum manual scoped redirect hops per target (0\-5; default:
+.BR 3 ).
+.TP
+.BR \-\-max\-body\-kb " " \fIKB\fR
+Maximum text response body size read in KiB (64\-10240; default:
+.BR 2048 ).
+Binary and non\-identity compressed bodies are skipped.
+.SS Security Gates & Config
+.TP
+.BR \-c ", " \-\-config " " \fIPATH\fR
+Path to hardened
+.I wireprism.yaml
+configuration file (explicit only; never auto\-loaded from CWD; max 64 KiB).
+.TP
+.BR \-m ", " \-\-modules " " \fILIST\fR | \fIall\fR
+Comma\-separated module IDs or
+.B all
+(default:
+.BR all ).
+.TP
+.BR \-\-baseline " " \fIPATH\fR
+Compare current findings against a previous WirePrism JSON report (max 16 MiB, symlinks rejected, strict UTF\-8 and JSON validation).
+When supplied,
+.B \-\-fail\-on
+evaluates only
+.B NEW
+findings while reporting
+.IR new ,
+.IR existing ,
+and
+.I resolved
+counts (and SARIF
+.BR baselineState ).
+.TP
+.BR \-\-fail\-on " " \fILEVEL\fR
+Return exit code
+.B 2
+when findings meet or exceed:
+.IR critical ,
+.IR high ,
+.IR medium ,
+.IR low ,
+.IR info ,
+or
+.I none
+(default:
+.BR high ).
+.SS Display
+.TP
+.B \-\-quiet
+Suppress non\-error console summary output.
+.TP
+.B \-\-verbose
+Enable verbose sanitized progress output, including up to 15 sanitized out\-of\-scope crawl samples
+.RI ( origin+path ,
+query/fragment/userinfo stripped) when
+.BR skippedByScope " > 0."
+.TP
+.BR \-h ", " \-\-help
+Show help message and exit.
+.TP
+.BR \-V ", " \-\-version
+Print version information from the JAR manifest and exit.
+.TP
+.B \-\-list\-modules
+Legacy v1.0 alias for
+.BR "wireprism modules" ;
+list all available passive audit modules and exit.
+.SH CONFIGURATION
+Configuration files use strict YAML parsed with SnakeYAML
+.B LoaderOptions
+(max 10 collection aliases, recursive keys disabled, nesting depth limit 10, code\-point limit 65536, custom tags blocked),
+strict UTF\-8 decoding, duplicate\-key rejection, unknown\-property rejection, disabled scalar/float\-to\-int coercion,
+and a bounded 64 KiB streaming read.
+Precedence is:
+.BR "explicit CLI flags > YAML config > built\-in defaults" .
+.PP
+Supported top\-level keys:
+.IR targets ,
+.IR allowHosts ,
+.IR allowPrivateIps ,
+.IR includeWww ,
+.IR caCert ,
+.IR method ,
+.IR headers ,
+.IR headerEnv ,
+.IR modules ,
+.IR crawl " (" enabled ,
+.IR maxPages ,
+.IR maxDepth ,
+.IR timeoutSec ,
+.IR respectRobots ),
+.IR threads ,
+.IR virtualThreads ,
+.IR rateLimitMs ,
+.IR timeoutSec ,
+.IR maxRedirects ,
+.IR maxBodyKb ,
+.IR formats ,
+.IR out ,
+.IR baseline ,
+.IR failOn ,
+.IR quiet ,
+and
+.IR verbose .
+.PP
+.B Security warning:
+Do not commit API tokens, cookies, credentials, or sensitive headers into
+.IR wireprism.yaml .
+.SH EXIT STATUS
+.TP
+.B 0
+Scan completed with at least one reachable target and no findings meeting or exceeding
+.B \-\-fail\-on
+(or
+.BR "\-\-fail\-on none" ),
+or a utility subcommand succeeded.
+.TP
+.B 1
+Configuration, YAML, scope, allowlist, input, or runtime error, or all requested targets failed/were unreachable (prevents false green CI builds).
+.TP
+.B 2
+Completed scan produced at least one finding meeting or exceeding
+.BR \-\-fail\-on .
+.SH SECURITY INVARIANTS
+.IP \(bu 2
+Fail\-closed host allowlisting and anti\-SSRF DNS/IP filtering (loopback, RFC 1918, link\-local/metadata, multicast, RFC 6598, and IPv6 ULA/transition/mapped ranges).
+Residual limit: JDK
+.I HttpClient
+performs its own DNS lookup after pre\-flight resolution (theoretical DNS\-rebinding TOCTOU window).
+.IP \(bu 2
+Manual redirect following
+.RI ( Redirect.NEVER )
+with full scope/IP re\-validation per hop, loop detection,
+.B https \(-> http
+downgrade blocking, and cross\-origin/port sensitive header stripping.
+.IP \(bu 2
+Strict TLS verification (no
+.B \-\-insecure
+flag),
+.B Accept\-Encoding: identity
+against compression bombs, binary skipping, bounded body reads, and end\-to\-end per\-hop deadlines.
+.IP \(bu 2
+Secret redaction for sensitive headers, sensitive query parameters, and labelled error\-snippet credentials; ANSI/C0/C1/bidi/illegal\-XML stripping; atomic owner\-only
+.B 0600
+report writes.
+.IP \(bu 2
+Offline CSP\-locked HTML reports
+.RI ( th:text
+only), XXE\-hardened XHTML PDF reports with a deny\-all URI resolver, compact JSON v1.1 (with
+.IR groupedFindings ,
+.IR crawlStats ,
+and
+.IR skippedScopeSample ),
+and SARIF 2.1.0 output.
+.IP \(bu 2
+Loopback\-only Web UI
+.RI ( 127.0.0.1 )
+with strict
+.B Host
+check, constant\-time
+.B X\-WirePrism\-Token
+validation,
+.BR Origin / Sec\-Fetch\-Site / Content\-Type
+CSRF guards, strict CSP without
+.IR 'unsafe\-inline' ,
+zero DOM XSS sinks, bounded bodies, single concurrent scan semaphore, and UUID\-validated run paths.
+.SH EXAMPLES
+.TP
+Single\-URL passive audit (auto\-pins exact host):
+.B wireprism scan https://example.com/
+.TP
+Bounded passive crawl generating all four report formats:
+.B wireprism scan https://example.com/ \-\-crawl \-\-max\-pages 50 \-f html,pdf,json,sarif \-o ./reports
+.TP
+Authorized local loopback audit with verbose skip\-scope diagnostics:
+.B wireprism scan http://127.0.0.1:8080/ \-\-local \-\-crawl \-\-verbose \-\-fail\-on none
+.TP
+Create and execute a starter YAML configuration:
+.B wireprism init ./wireprism.yaml && wireprism scan \-c ./wireprism.yaml \-\-fail\-on medium
+.TP
+Launch the hardened local Web UI:
+.B wireprism ui \-\-port 8787 \-\-open
+.TP
+Enable shell tab completion:
+.B source <(wireprism completion bash)
+.SH FILES
+.TP
+.I <prefix>/bin/wireprism
+Portable launcher script (default prefix:
+.IR ~/.local ).
+.TP
+.I <prefix>/lib/wireprism/wireprism.jar
+Shaded executable JAR.
+.TP
+.I <prefix>/share/man/man1/wireprism.1
+Installed manual page.
+.TP
+.I ./wireprism.yaml
+Optional user\-managed YAML configuration (loaded only with
+.BR \-c / \-\-config ).
+.TP
+.I ./reports/wireprism\-report.*
+Default generated report artifacts (owner\-only
+.B 0600
+mode).
+.SH SEE ALSO
+.BR man (1),
+.BR curl (1)
+.SH LICENSE
+WirePrism is licensed under the
+.B Apache License, Version 2.0
+(see
+.IR LICENSE ).
+The shaded JAR bundles
+.I openhtmltopdf\-core
+and
+.IR openhtmltopdf\-pdfbox ,
+which are distributed under the
+.B LGPL\-2.1\-or\-later
+license; see
+.I THIRD_PARTY_NOTICES.md
+for the complete dependency inventory and LGPL source/relinking details.
