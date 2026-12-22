@@ -11,6 +11,7 @@ permissions:
 jobs:
   build-test-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -59,6 +60,7 @@ jobs:
                       h.add("X-Content-Type-Options", "nosniff");
                       h.add("Referrer-Policy", "strict-origin-when-cross-origin");
                       h.add("Permissions-Policy", "geolocation=(), camera=()");
+                      h.add("Cache-Control", "no-store");
                       h.add("Set-Cookie", "__Host-sid=redacted-value; Path=/; Secure; HttpOnly; SameSite=Lax");
                       byte[] body = "<!doctype html><html><body>Clean</body></html>".getBytes(StandardCharsets.UTF_8);
                       ex.sendResponseHeaders(200, body.length);
@@ -127,12 +129,15 @@ jobs:
                       ex.getResponseBody().write(body);
                       ex.close();
                   });
-                  server.createContext("/authgate", ex -> {
+                  // Isolated server without robots.txt/sitemap.xml so /authgate tests single-page login-gate detection.
+                  HttpServer authServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+                  int authPort = authServer.getAddress().getPort();
+                  authServer.createContext("/authgate", ex -> {
                       ex.getResponseHeaders().add("Location", "/login?token=GATE_SECRET");
                       ex.sendResponseHeaders(302, -1);
                       ex.close();
                   });
-                  server.createContext("/login", ex -> {
+                  authServer.createContext("/login", ex -> {
                       var h = ex.getResponseHeaders();
                       h.add("Content-Type", "text/html; charset=UTF-8");
                       byte[] body = "<!doctype html><html><body><form><input name=\"email\"/></form></body></html>"
@@ -142,7 +147,8 @@ jobs:
                       ex.close();
                   });
                   server.start();
-                  System.out.println(port);
+                  authServer.start();
+                  System.out.println(port + " " + authPort);
                   System.out.flush();
                   Thread.sleep(60000);
               }
@@ -156,7 +162,7 @@ jobs:
             sleep 0.2
           done
           test -s server.port
-          PORT="$(cat server.port)"
+          read -r PORT AUTH_PORT < server.port
 
           set +e
           java -jar target/wireprism.jar \
@@ -275,7 +281,7 @@ jobs:
           assert "XSS-DEF-CSP-BROAD-SCHEME" in rules, rules
           assert d["targets"][0].get("detectedPlatform") == "Hostinger CDN (hcdn)", d["targets"][0]
           PY
-          java -jar target/wireprism.jar scan "http://127.0.0.1:${PORT}/authgate" \
+          java -jar target/wireprism.jar scan "http://127.0.0.1:${AUTH_PORT}/authgate" \
             --local --crawl -f json -o ./reports-authgate --fail-on none
           python3 - <<'PY'
           import json

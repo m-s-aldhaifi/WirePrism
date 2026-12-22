@@ -1,22 +1,54 @@
 version: 2
 updates:
-  - package-ecosystem: maven
+  - package-ecosystem: "maven"
     directory: "/"
     schedule:
-      interval: weekly
+      interval: "weekly"
     open-pull-requests-limit: 5
     groups:
       maven-minor-and-patch:
         update-types:
-          - minor
-          - patch
+          - "minor"
+          - "patch"
+    ignore:
+      # Evaluate major dependency upgrades intentionally (e.g., org.junit.jupiter:junit-jupiter 6.x,
+      # com.squareup.okhttp3:mockwebserver 5.x, or future framework majors) rather than auto-PRs.
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
 
-  - package-ecosystem: docker
+  - package-ecosystem: "docker"
     directory: "/"
     schedule:
-      interval: weekly
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    ignore:
+      # Keep build image on 3.9-eclipse-temurin-21 while still allowing digest refreshes.
+      # Dependabot parses 3.9-eclipse-temurin-21 as semver 3.9.21, so 3.9-eclipse-temurin-25/27
+      # looks like semver-patch and 3.10.2-eclipse-temurin-27 looks like semver-minor.
+      - dependency-name: "library/maven"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
+      # Keep runtime image on the JDK 21 Alpine line while still allowing digest refreshes.
+      - dependency-name: "library/eclipse-temurin"
+        update-types:
+          - "version-update:semver-major"
+        versions:
+          - ">= 22"
 
-  - package-ecosystem: github-actions
+  - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: weekly
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      github-actions-updates:
+        patterns:
+          - "*"
+    ignore:
+      # Evaluate major GitHub Actions bumps intentionally to avoid breaking workflow contracts.
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
