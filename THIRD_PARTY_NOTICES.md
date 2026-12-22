@@ -14,8 +14,8 @@ verified directly from `pom.xml`, `target/wireprism.jar` (`META-INF/maven/`), an
 | `org.javassist` | `javassist` | `3.33.0-GA` | Tri-licensed: MPL 1.1 / LGPL 2.1 / Apache License 2.0 |
 | `org.attoparser` | `attoparser` | `2.0.10.RELEASE` | Apache License 2.0 |
 | `org.unbescape` | `unbescape` | `1.1.8.RELEASE` | Apache License 2.0 |
-| `io.github.openhtmltopdf` | `openhtmltopdf-core` | `1.2.8` | **LGPL-2.1-or-later** |
-| `io.github.openhtmltopdf` | `openhtmltopdf-pdfbox` | `1.2.8` | **LGPL-2.1-or-later** |
+| `io.github.openhtmltopdf` | `openhtmltopdf-core` | `1.2.9` | **LGPL-2.1-or-later** |
+| `io.github.openhtmltopdf` | `openhtmltopdf-pdfbox` | `1.2.9` | **LGPL-2.1-or-later** |
 | `org.apache.pdfbox` | `pdfbox` | `3.0.8` | Apache License 2.0 |
 | `org.apache.pdfbox` | `fontbox` | `3.0.8` | Apache License 2.0 |
 | `org.apache.pdfbox` | `xmpbox` | `3.0.8` | Apache License 2.0 |
@@ -29,8 +29,8 @@ verified directly from `pom.xml`, `target/wireprism.jar` (`META-INF/maven/`), an
 | `com.fasterxml.jackson.dataformat` | `jackson-dataformat-yaml` | `2.23.1` | Apache License 2.0 |
 | `org.yaml` | `snakeyaml` | `2.5` | Apache License 2.0 |
 | `org.slf4j` | `slf4j-api` | `2.0.20` | MIT License |
-| `ch.qos.logback` | `logback-classic` | `1.6.9` | Dual-licensed: EPL-2.0 / LGPL-2.1-only |
-| `ch.qos.logback` | `logback-core` | `1.6.9` | Dual-licensed: EPL-2.0 / LGPL-2.1-only |
+| `ch.qos.logback` | `logback-classic` | `1.6.10` | Dual-licensed: EPL-2.0 / LGPL-2.1-only |
+| `ch.qos.logback` | `logback-core` | `1.6.10` | Dual-licensed: EPL-2.0 / LGPL-2.1-only |
 
 ### Embedded Third-Party Notices Inside Shaded Artifacts
 
@@ -47,14 +47,14 @@ The shaded JAR also retains upstream notice/license files in `META-INF/`:
 | Group ID | Artifact ID | Version | Scope |
 | :--- | :--- | :--- | :--- |
 | `org.junit.jupiter` | `junit-jupiter` | `5.14.5` | `test` |
-| `com.squareup.okhttp3` | `mockwebserver` | `4.12.0` | `test` |
+| `com.squareup.okhttp3` | `mockwebserver` | `4.12.1` | `test` |
 
 ---
 
 ## LGPL-2.1-or-Later Notice for `openhtmltopdf`
 
-WirePrism uses **`io.github.openhtmltopdf:openhtmltopdf-core:1.2.8`** and
-**`io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.8`** for offline PDF report rendering.
+WirePrism uses **`io.github.openhtmltopdf:openhtmltopdf-core:1.2.9`** and
+**`io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.9`** for offline PDF report rendering.
 Both artifacts declare **GNU Lesser General Public License (LGPL), version 2.1 or later**
 in their Maven POMs (`https://github.com/openhtmltopdf/openhtmltopdf`).
 
