@@ -20,5 +20,7 @@ RUN apk upgrade --no-cache \
 WORKDIR /app
 COPY --from=build --chown=wireprism:wireprism /workspace/target/wireprism.jar /app/wireprism.jar
 
+LABEL org.opencontainers.image.description="Offline-capable, strictly passive DevSecOps HTTP/HTTPS security & policy auditor built on Java 21."
+
 USER 10001:10001
 ENTRYPOINT ["java", "-jar", "/app/wireprism.jar"]
