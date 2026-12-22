@@ -11,7 +11,8 @@ RUN mvn -B clean verify
 
 FROM docker.io/library/eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70 AS runtime
 
-RUN addgroup -S -g 10001 wireprism \
+RUN apk upgrade --no-cache \
+    && addgroup -S -g 10001 wireprism \
     && adduser -S -u 10001 -G wireprism -h /app -s /sbin/nologin wireprism \
     && mkdir -p /app/reports \
     && chown -R wireprism:wireprism /app

@@ -46,5 +46,5 @@ WirePrism is a **strictly defensive, passive-only** HTTP/HTTPS security and poli
 
 - **Dependabot:** Weekly automated update checks for Maven (minor/patch grouped), Docker, and GitHub Actions (`.github/dependabot.yml`).
 - **Pinned Builds:** `Dockerfile` base images are pinned to verified multi-arch OCI manifest-list `@sha256:` digests; all GitHub Actions in `.github/workflows/` are pinned to 40-char commit SHAs with `persist-credentials: false` and least-privilege `permissions:`.
-- **Container Release Gate:** `.github/workflows/ghcr.yml` scans the built `linux/amd64` candidate image with Trivy (`CRITICAL,HIGH`, `ignore-unfixed: true`, `exit-code: '1'`) before pushing multi-arch `linux/amd64,linux/arm64` images with `provenance: mode=max` and `sbom: true`.
+- **Container Release Gate:** `.github/workflows/ghcr.yml` scans the built `linux/amd64` candidate image with a directly downloaded, SHA-256 checksum-verified `Trivy v0.77.0` binary (`--scanners vuln,secret`, `CRITICAL,HIGH`, `--ignore-unfixed`, `--exit-code 1`) before pushing multi-arch `linux/amd64,linux/arm64` images with `provenance: mode=max` and `sbom: true`.
 - **Future Hardening (Planned):** Keyless `cosign` image/release signing and Maven-level CycloneDX SBOM generation are planned for a future release (not yet enabled in `v1.2.1`).
