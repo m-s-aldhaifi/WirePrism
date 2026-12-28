@@ -19,8 +19,8 @@
         <java.release>21</java.release>
 
         <picocli.version>4.7.7</picocli.version>
-        <thymeleaf.version>3.1.7.RELEASE</thymeleaf.version>
-        <openhtmltopdf.version>1.2.9</openhtmltopdf.version>
+        <thymeleaf.version>3.1.8.RELEASE</thymeleaf.version>
+        <openhtmltopdf.version>1.4.1</openhtmltopdf.version>
         <jackson.version>2.23.1</jackson.version>
         <slf4j.version>2.0.20</slf4j.version>
         <logback.version>1.6.10</logback.version>
@@ -28,7 +28,7 @@
         <mockwebserver.version>4.12.1</mockwebserver.version>
 
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
-        <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+        <maven-enforcer-plugin.version>3.8.0</maven-enforcer-plugin.version>
         <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
         <maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
     </properties>
